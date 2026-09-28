@@ -43,6 +43,9 @@ version_scheme = "release-branch-semver"
 [tool.ruff]
 # match the historical flake8 line length
 line-length = 79
+# scripts/ are Python but carry no .py suffix, so ruff would not glob them
+extend-include = ["scripts/fitsview",
+                  "scripts/guideview"]
 
 [tool.ruff.lint]
 # pycodestyle (E/W) + pyflakes (F), to mirror the previous flake8 setup

@@ -91,7 +91,7 @@ default_channels = [('AG', 'channels'), ('SV', 'sub1'), ('HSCSCAG', 'sub1'),
 if __name__ == "__main__":
     # Tweak the sys.path here if you are loading plugins from some
     # area outside your PYTHONPATH
-    pluginHome = os.path.split(sys.modules['fitsview.plugins'].__file__)[0]
+    pluginHome = os.path.split(fitsview.plugins.__file__)[0]
     sys.path.insert(0, pluginHome)
 
     # change spec of stock Header plugin to start automatically, and don't
