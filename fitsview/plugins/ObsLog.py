@@ -74,7 +74,8 @@ class ObsLog(GingaPlugin.GlobalPlugin):
         self.settings.add_defaults(sortable=True,
                                    color_alternate_rows=True,
                                    column_info=column_info,
-                                   cache_normalized_images=True)
+                                   cache_normalized_images=True,
+                                   loader_plugin='Gen2Int')
 
         self.rpt_dict = OrderedDict({})
         self.rpt_columns = []
@@ -267,6 +268,30 @@ class ObsLog(GingaPlugin.GlobalPlugin):
             self.logger.error("Failed to process image: {}".format(e),
                               exc_info=True)
 
+    def load_frame(self, frameid):
+        """Load a frame this log has a row for but has never displayed.
+
+        Where the file is, and how to read it, is the business of whichever
+        plugin integrates this viewer with Gen2 -- `loader_plugin` names it,
+        because the answer is different for a summit viewer and for one on
+        an analysis host, and it is the only thing about this log that is.
+
+        :return: the channel the frame was loaded into, or None if there is
+            no channel to switch to yet.  A loader that reads the file in
+            the background legitimately returns None: the frame appears when
+            it appears.
+        """
+        name = self.settings.get('loader_plugin')
+        try:
+            pl_obj = self.fv.gpmon.get_plugin(name)
+        except Exception as e:
+            self.logger.error("no '%s' plugin to load '%s' with: %s"
+                              % (name, frameid, e))
+            return None
+
+        self.logger.info("attempting to load '%s' via %s" % (frameid, name))
+        return pl_obj.load_frame(frameid)
+
     def update_obslog(self, frameids=None, scroll=True):
         """Show changes to the log in the table, and auto-save it.
 
@@ -412,14 +437,12 @@ class ObsLog(GingaPlugin.GlobalPlugin):
 
         if chname is None:
             # <-- we've apparently never loaded this file
-            insname = self.insconfig.getNameByFrameId(frameid)
-            filepath = os.path.join('/gen2', 'share', 'data', insname,
-                                    frameid + '.fits')
-            self.logger.info(f"attempting to load '{filepath}' via Gen2Int")
-            pl_obj = self.fv.gpmon.get_plugin('Gen2Int')
-            bnch = pl_obj.open_fits(filepath, frameid=frameid,
-                                    display_image=True, wait=True)
-            chname = bnch.chname
+            chname = self.load_frame(frameid)
+            if chname is None:
+                # It may yet arrive on its own -- see load_frame -- and
+                # when it does there will be a channel to switch to.  There
+                # is not one now.
+                return
 
         # switch channels if we are not showing the desired one
         _channel = self.fv.get_current_channel()

@@ -258,6 +258,25 @@ class Gen2Int(GingaPlugin.GlobalPlugin):
 
         return wsname
 
+    def load_frame(self, frameid):
+        """Load a frame by name, for something that has only the name.
+
+        Where a frame lives is Gen2's business rather than the caller's, so
+        it is worked out here: the ObsLog plugin used to build this path
+        itself, which meant a log table had to know the summit's directory
+        layout, and the analysis hosts -- where the same table runs over a
+        different one -- had to carry their own copy of it to say so.
+
+        :return: the channel the frame was loaded into.
+        """
+        insname = self.insconfig.getNameByFrameId(frameid)
+        filepath = os.path.join('/gen2', 'share', 'data', insname,
+                                frameid + '.fits')
+        self.logger.info("loading '%s'" % (filepath,))
+        bnch = self.open_fits(filepath, frameid=frameid,
+                              display_image=True, wait=True)
+        return bnch.chname
+
     def open_fits(self, filepath, frameid=None, channel=None, wait=False,
                   image_loader=None, display_image=True):
 
