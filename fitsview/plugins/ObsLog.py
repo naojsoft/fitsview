@@ -76,6 +76,10 @@ class ObsLog(GingaPlugin.GlobalPlugin):
                                    column_info=column_info,
                                    cache_normalized_images=True,
                                    loader_plugin='Gen2Int')
+        # Read what is on disk, which until now was written by save() below
+        # and never read back -- so a plugin_ObsLog.cfg had no effect at all.
+        # Silently, because not having one is the ordinary case.
+        self.settings.load(onError='silent')
 
         self.rpt_dict = OrderedDict({})
         self.rpt_columns = []
