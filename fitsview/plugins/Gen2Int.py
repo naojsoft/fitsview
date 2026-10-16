@@ -555,26 +555,36 @@ class Gen2Int(GingaPlugin.GlobalPlugin):
                 methodName, pluginName))
         method = getattr(obj, methodName)
 
-        # Make a future that will be resolved by the GUI thread
+        # Two futures, with different lifetimes:
+        #
+        #   gui_future   handed to the plugin method, and resolved when
+        #                the user has finished interacting -- this is the
+        #                one carrying the answer back to Gen2
+        #   call_future  the call to the plugin method itself, resolved
+        #                as soon as that method returns
+        #
+        # Each callback takes the resolved future as its own argument
+        # (`f`).  They used to close over the variable `future`, which is
+        # rebound to the second future before either callback can run, so
+        # both were handed the call future -- result_cb2 then read that
+        # one's value instead of the GUI one's.
         p = Bunch.Bunch()
-        future = Future.Future(data=p)
-        newargs = [tag, future]
-        newargs.extend(list(args))
-        future.add_callback('resolved',
-                            lambda f: self.fv.nongui_do(self.result_cb2,
-                                                        future, tag, p))
+        gui_future = Future.Future(data=p)
+        gui_future.add_callback('resolved',
+                                lambda f: self.fv.nongui_do(self.result_cb2,
+                                                            f, tag, p))
 
-        future = Future.Future(data=p)
-        future.freeze(method, *newargs, **kwdargs)
-        future.add_callback('resolved',
-                            lambda f: self.fv.nongui_do(self.result_cb1,
-                                                        future, tag, p))
+        call_future = Future.Future(data=p)
+        call_future.freeze(method, tag, gui_future, *args, **kwdargs)
+        call_future.add_callback('resolved',
+                                 lambda f: self.fv.nongui_do(self.result_cb1,
+                                                             f, tag, p))
 
-        self.fv.gui_do_future(future)
+        self.fv.gui_do_future(call_future)
         return ro.OK
 
     def result_cb1(self, future, tag, data):
-        res = future.get_value(suppress_exception=True)
+        res = self._get_result(future, tag)
         if isinstance(res, Exception):
             errmsg = str(res)
             resdata = { 'gui_done': time.time(), 'result': 'error',
@@ -591,7 +601,7 @@ class Gen2Int(GingaPlugin.GlobalPlugin):
 
     def result_cb2(self, future, tag, data):
         self.logger.debug("Command termination: %s" % (tag))
-        res = future.get_value(suppress_exception=True)
+        res = self._get_result(future, tag)
 
         if isinstance(res, Exception):
             errmsg = str(res)
@@ -610,6 +620,37 @@ class Gen2Int(GingaPlugin.GlobalPlugin):
 
         self.monitor.setvals(['g2task'], tag, **resdata)
 
+
+    def _get_result(self, future, tag):
+        """Fetch a future's value, reporting a failure instead of hiding it.
+
+        Two ways a failure arrives here, and both have been silent:
+
+        * the future was resolved *with* an exception -- ``thaw()`` puts
+          the exception there as the value -- which the callers turn
+          into an error result for Gen2.  Log the traceback, which is
+          otherwise lost by the time only ``str(e)`` is left.
+        * ``get_value()`` itself raises.  That exception would escape
+          into the worker thread, and from there into
+          ``Callback._do_callbacks``, which prints rather than logs
+          because a Future carries no logger -- so it would only ever
+          reach stdout.
+
+        """
+        try:
+            res = future.get_value(suppress_exception=True)
+
+        except Exception as e:
+            self.logger.error("Command (%s): could not read result: %s" % (
+                tag, str(e)), exc_info=True)
+            return e
+
+        if isinstance(res, Exception):
+            self.logger.error(
+                "Command (%s) was resolved with an exception: %s" % (
+                    tag, str(res)),
+                exc_info=(type(res), res, res.__traceback__))
+        return res
 
     def _rpc_cleanse(self, d):
         # RPC cleansing of return data dictionaries
