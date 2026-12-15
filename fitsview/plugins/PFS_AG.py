@@ -956,7 +956,7 @@ class PFS_AG(GingaPlugin.GlobalPlugin):
             # plot detected objects that are not identified
             color = self.settings.get('detected_color', 'yellow')
             for io_idx, io_row in enumerate(self.tbl_io):
-                if io_row['matched'] > 0:
+                if io_row['match_flags'] == 1:
                     # <== this is an identified object
                     continue
 
@@ -976,7 +976,7 @@ class PFS_AG(GingaPlugin.GlobalPlugin):
 
         # plot identified objects
         for io_idx, io_row in enumerate(self.tbl_io):
-            if io_row['matched'] == 0:
+            if io_row['match_flags'] != 1:
                 # skip detected but not identified objects here
                 continue
 

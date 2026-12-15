@@ -17,6 +17,7 @@ import os
 import pathlib
 
 from astropy.io import fits
+import numpy as np
 
 #from ginga.gw import Widgets
 from ginga import GingaPlugin
@@ -123,11 +124,27 @@ class QL_PFS(GingaPlugin.GlobalPlugin):
                 # just show last HDU
                 a_img.load_hdu(pfsb_f[-1])
             else:
-                read_n = (pfsb_f[f'IMAGE_{nreads}'].data.astype('f4') -
-                          pfsb_f[f'REF_{nreads}'].data)
-                read_1 = (pfsb_f['IMAGE_1'].data.astype('f4') -
-                          pfsb_f['REF_1'].data)
+                # read_n = (pfsb_f[f'IMAGE_{nreads}'].data.astype('f4') -
+                #           pfsb_f[f'REF_{nreads}'].data)
+                # read_1 = (pfsb_f['IMAGE_1'].data.astype('f4') -
+                #           pfsb_f['REF_1'].data)
+                # update 2026-11-18: check the value of keyword 'W_H4IRPN', which
+                # specifies how much the reference image is condensed from the full
+                # size
+                repeat_n = pfsb_f[0].header.get('W_H4IRPN', 1)
+                img_n_a = pfsb_f[f'IMAGE_{nreads}'].data.astype('f4')
+                img_1_a = pfsb_f['IMAGE_1'].data.astype('f4')
+                if repeat_n > 1:
+                    ref_n_b = np.repeat(pfsb_f[f'REF_{nreads}'].data, repeat_n, axis=1)
+                    ref_1_b = np.repeat(pfsb_f['REF_1'].data, repeat_n, axis=1)
+                else:
+                    ref_n_b = pfsb_f[f'REF_{nreads}'].data
+                    ref_1_b = pfsb_f['REF_1'].data
+
+                read_n = img_n_a - ref_n_b
+                read_1 = img_1_a - ref_1_b
                 ramp_img = read_n - read_1
+
                 a_img.set_data(ramp_img)
                 # what header should we use for this?
                 a_img.update_keywords(pfsb_f[f'IMAGE_{nreads}'].header)
