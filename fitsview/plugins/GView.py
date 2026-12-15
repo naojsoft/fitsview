@@ -161,8 +161,8 @@ class GView(Command):
 
         if self._plots_in_ws:
             ws = self.fv.get_current_workspace()
-            tab = self.fv.ds.add_tab(ws.name, vbox, group, name, name,
-                                     data=dict(plot=self._plot))
+            self.fv.ds.add_tab(ws.name, vbox, group, name, name,
+                               data=dict(plot=self._plot))
         else:
             self.nb.add_widget(vbox, name)
 
@@ -651,8 +651,7 @@ class GViewInterpreter(CommandInterpreter):
         plot = plots.ContourPlot(logger=self.logger,
                                  figure=fig,
                                  width=600, height=600)
-        kwargs = {'facecolor' if plots.MPL_GE_2_0 else 'axisbg': 'white'}
-        plot.add_axis(**kwargs)
+        plot.add_axis(facecolor='white')
         return plot
 
     def do_contour_plot(self, viewer, event, data_x, data_y):
@@ -662,7 +661,7 @@ class GViewInterpreter(CommandInterpreter):
             qs = results[0]
             x, y = int(round(qs.objx)), int(round(qs.objy))
 
-        except Exception as e:
+        except Exception:
             self.log("No objects found")
             # we can still proceed with a contour plot at the point
             # where the key was pressed
@@ -698,8 +697,7 @@ class GViewInterpreter(CommandInterpreter):
         plot = plots.FWHMPlot(logger=self.logger,
                               figure=fig,
                               width=600, height=600)
-        kwargs = {'facecolor' if plots.MPL_GE_2_0 else 'axisbg': 'white'}
-        plot.add_axis(**kwargs)
+        plot.add_axis(facecolor='white')
         return plot
 
     def do_gaussians_plot(self, viewer, event, data_x, data_y):
@@ -708,7 +706,7 @@ class GViewInterpreter(CommandInterpreter):
             results = self.find_objects(viewer, data_x, data_y)
             qs = results[0]
 
-        except Exception as e:
+        except Exception:
             self.log("No objects found")
             return
 
@@ -732,8 +730,7 @@ class GViewInterpreter(CommandInterpreter):
         plot = plots.RadialPlot(logger=self.logger,
                                 figure=fig,
                                 width=700, height=600)
-        kwargs = {'facecolor' if plots.MPL_GE_2_0 else 'axisbg': 'white'}
-        plot.add_axis(**kwargs)
+        plot.add_axis(facecolor='white')
         return plot
 
     def do_radial_plot(self, viewer, event, data_x, data_y):
@@ -743,7 +740,7 @@ class GViewInterpreter(CommandInterpreter):
             qs = results[0]
             x, y = int(round(qs.objx)), int(round(qs.objy))
 
-        except Exception as e:
+        except Exception:
             self.log("No objects found")
             return
 
@@ -788,7 +785,7 @@ class GViewInterpreter(CommandInterpreter):
             qs = results[0]
             x, y = int(round(qs.objx)), int(round(qs.objy))
 
-        except Exception as e:
+        except Exception:
             self.log("No objects found")
             # we can still proceed with a surface plot at the point
             # where the key was pressed
