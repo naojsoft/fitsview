@@ -19,7 +19,7 @@ def get_plugin_spec(name):
     for spec in g_main.plugins:
         if spec.module.lower() == l_name:
             return spec
-    return KeyError(name)
+    raise KeyError(name)
 
 def add_plugin_spec(spec):
     g_main.plugins.append(spec)
@@ -82,9 +82,9 @@ if __name__ == "__main__":
     # construct viewer builder
     viewer = g_main.ReferenceViewer(layout=g_main.default_layout,
                                     appname="fitsview")
-    viewer.add_default_plugins(except_global=['WCSMatch', 'RC', 'SAMP'],
-                               except_local=['TVMark', 'TVMask',
-                                             'ChangeHistory'])
+    viewer.add_default_plugins(except_global=['WCSMatch', 'RC', 'SAMP',
+                                              'ChangeHistory'],
+                               except_local=['TVMark', 'TVMask'])
     #viewer.add_separately_distributed_plugins()
 
     argprs = ArgumentParser()

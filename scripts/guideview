@@ -65,7 +65,7 @@ def get_plugin_spec(name):
     for spec in g_main.plugins:
         if spec.module.lower() == l_name:
             return spec
-    return KeyError(name)
+    raise KeyError(name)
 
 def remove_plugin_spec(name):
     l_name = name.lower()
@@ -73,7 +73,7 @@ def remove_plugin_spec(name):
         if spec.module.lower() == l_name:
             g_main.plugins.remove(spec)
             return
-    return KeyError(name)
+    raise KeyError(name)
 
 def add_plugin_spec(spec):
     g_main.plugins.append(spec)
@@ -127,10 +127,11 @@ if __name__ == "__main__":
                                     appname="guideview")
     viewer.add_default_plugins(except_global=['WCSMatch', 'RC', 'SAMP',
                                               'Thumbs', 'Blink',
+                                              'ChangeHistory',
                                               #'Contents', 'FBrowser'
                                              ],
                                except_local=['TVMark', 'TVMask',
-                                             'ChangeHistory', 'Mosaic',
+                                             'Mosaic',
                                              'Blink', 'Compose',
                                              'PlotTable', 'Catalogs',
                                              #'FBrowser'
